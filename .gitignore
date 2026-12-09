@@ -1,0 +1,27 @@
+# HarmonyOS / DevEco generated outputs
+**/build/
+**/oh_modules/
+**/.hvigor/
+**/.preview/
+*.hap
+*.hsp
+*.app
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.iml
+
+# Local environment
+local.properties
+
+# Signing material and private credentials
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
