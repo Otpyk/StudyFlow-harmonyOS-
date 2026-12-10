@@ -1,11 +1,12 @@
 {
   "app": {
     "bundleName": "com.example.studyflow",
-    "vendor": "example",
+    "vendor": "StudyFlow",
     "versionCode": 1000000,
     "versionName": "1.0.0",
     "buildVersion": "1",
-    "icon": "$media:layered_image",
+    "icon": "$media:app_icon",
     "label": "$string:app_name"
   }
 }
+
