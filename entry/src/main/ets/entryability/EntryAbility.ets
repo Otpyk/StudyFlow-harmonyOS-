@@ -1,19 +1,39 @@
 import { UIAbility } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { DatabaseManager } from '../data/database/DatabaseManager';
+import { SettingsRepository } from '../data/repositories/SettingsRepository';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'StudyFlow';
 
-/**
- * StudyFlow 应用入口 Ability。
- *
- * 第一阶段只负责创建主窗口并加载首页。
- * 后续阶段再在 ViewModel / Service 层初始化业务能力，
- * 避免把数据库、网络和页面业务逻辑堆积在 Ability 中。
- */
 export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    try {
+      SettingsRepository.initialize(this.context);
+    } catch (error) {
+      hilog.error(DOMAIN, TAG, 'Preferences initialization failed.');
+    }
+
+    DatabaseManager.initialize(this.context)
+      .then(() => {
+        hilog.info(DOMAIN, TAG, 'RDB database initialized.');
+        this.loadMainPage(windowStage);
+      })
+      .catch((error: BusinessError) => {
+        hilog.error(
+          DOMAIN,
+          TAG,
+          'RDB initialization failed: %{public}s',
+          error.message
+        );
+        // 数据库初始化失败时仍然加载界面，让页面显示可理解的错误提示，而不是白屏。
+        this.loadMainPage(windowStage);
+      });
+  }
+
+  private loadMainPage(windowStage: window.WindowStage): void {
     windowStage.loadContent('pages/Index', (error) => {
       if (error.code) {
         hilog.error(
@@ -24,7 +44,6 @@ export default class EntryAbility extends UIAbility {
         );
         return;
       }
-
       hilog.info(DOMAIN, TAG, 'StudyFlow entry page loaded.');
     });
   }
