@@ -4,7 +4,7 @@ import { relationalStore } from '@kit.ArkData';
 /**
  * RDB 单例管理器。
  *
- * 所有表结构只在应用首次初始化时创建。
+ * 每次初始化检查表结构；已有业务数据不会被重置。
  * 任务、笔记、专注记录和每日目标统一使用同一个本地数据库。
  */
 export class DatabaseManager {
@@ -78,108 +78,7 @@ export class DatabaseManager {
       'target_minutes INTEGER NOT NULL)'
     );
 
-    await DatabaseManager.seedDemoData(db);
-  }
-
-  private static async countRows(
-    db: relationalStore.RdbStore,
-    tableName: string
-  ): Promise<number> {
-    const result = await db.querySql('SELECT COUNT(*) AS total FROM ' + tableName);
-    try {
-      if (result.goToNextRow()) {
-        return result.getLong(result.getColumnIndex('total'));
-      }
-      return 0;
-    } finally {
-      result.close();
-    }
-  }
-
-  private static async seedDemoData(db: relationalStore.RdbStore): Promise<void> {
-    const taskCount = await DatabaseManager.countRows(db, 'tasks');
-    if (taskCount === 0) {
-      const now = Date.now();
-      await db.executeSql(
-        'INSERT INTO tasks ' +
-        '(id, title, subject, priority, status, due_at, description, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          'TASK-001',
-          '机器学习基础复习',
-          '专业课程',
-          '高优先级',
-          '待完成',
-          '今天 20:00',
-          '复习监督学习、无监督学习、模型训练与评估的基础知识。',
-          now,
-          now
-        ]
-      );
-      await db.executeSql(
-        'INSERT INTO tasks ' +
-        '(id, title, subject, priority, status, due_at, description, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          'TASK-002',
-          '鸿蒙开发实验整理',
-          '移动互联网开发',
-          '中优先级',
-          '进行中',
-          '今天 21:00',
-          '整理 Stage 模型、ArkTS 页面路由和组件状态管理相关内容。',
-          now,
-          now
-        ]
-      );
-      await db.executeSql(
-        'INSERT INTO tasks ' +
-        '(id, title, subject, priority, status, due_at, description, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          'TASK-003',
-          '数据结构算法回顾',
-          '专业基础课',
-          '普通',
-          '待完成',
-          '明天 10:00',
-          '回顾图的遍历、最短路径以及最小生成树算法。',
-          now,
-          now
-        ]
-      );
-    }
-
-    const noteCount = await DatabaseManager.countRows(db, 'notes');
-    if (noteCount === 0) {
-      const now = Date.now();
-      await db.executeSql(
-        'INSERT INTO notes (id, title, content, category, tags, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          'NOTE-001',
-          '神经网络基础概念',
-          '神经网络由输入层、隐藏层和输出层构成，通过前向传播计算结果，并利用反向传播更新权重。',
-          '机器学习',
-          '神经网络,机器学习',
-          now,
-          now
-        ]
-      );
-      await db.executeSql(
-        'INSERT INTO notes (id, title, content, category, tags, created_at, updated_at) ' +
-        'VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          'NOTE-002',
-          'HarmonyOS Stage 模型',
-          'Stage 模型以 AbilityStage、UIAbility、WindowStage 等组件组织应用，适合现代多设备应用开发。',
-          '鸿蒙开发',
-          'HarmonyOS,Stage,ArkTS',
-          now,
-          now
-        ]
-      );
-    }
+    // Do not reinsert demo data when users intentionally empty a table.
   }
 
   static async getStore(): Promise<relationalStore.RdbStore> {

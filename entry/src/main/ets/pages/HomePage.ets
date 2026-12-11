@@ -3,6 +3,9 @@ import { RoutePayload } from '../models/RoutePayload';
 import { StudyTask } from '../models/StudyTask';
 import { TaskViewModel } from '../viewmodels/TaskViewModel';
 import { SettingsRepository } from '../data/repositories/SettingsRepository';
+import { FocusRepository } from '../data/repositories/FocusRepository';
+import { focusTimer } from '../services/FocusTimerService';
+import { QuoteCard } from '../components/QuoteCard';
 
 @Component
 export struct HomePage {
@@ -19,10 +22,47 @@ export struct HomePage {
   @State nextTaskId: string = '';
   @State nextTaskDescription: string = '';
 
+  @State todayFocusText: string = '—';
   private viewModel: TaskViewModel = new TaskViewModel();
+  private alive: boolean = false;
+  private focusInterval: number = -1;
+  private focusReading: boolean = false;
+  private lastFocusRevision: number = -1;
+  private lastFocusDay: string = '';
 
   aboutToAppear(): void {
+    this.alive = true;
     this.loadSummary();
+    this.refreshFocusSummary();
+    this.focusInterval = setInterval(() => { this.refreshFocusSummary(); }, 1000);
+  }
+
+  aboutToDisappear(): void {
+    this.alive = false;
+    if (this.focusInterval !== -1) {
+      clearInterval(this.focusInterval);
+      this.focusInterval = -1;
+    }
+  }
+
+  private async refreshFocusSummary(): Promise<void> {
+    focusTimer.refresh();
+    const revision: number = focusTimer.getRevision();
+    const day: string = new Date().toDateString();
+    if (this.focusReading || (revision === this.lastFocusRevision && day === this.lastFocusDay)) {
+      return;
+    }
+    this.focusReading = true;
+    this.lastFocusRevision = revision;
+    this.lastFocusDay = day;
+    try {
+      const minutes: number = await FocusRepository.todayMinutes();
+      if (this.alive) { this.todayFocusText = minutes.toString(); }
+    } catch (error) {
+      if (this.alive) { this.todayFocusText = '—'; }
+    } finally {
+      this.focusReading = false;
+    }
   }
 
   private loadSummary(): void {
@@ -34,6 +74,7 @@ export struct HomePage {
 
     this.viewModel.getTasks()
       .then((items: StudyTask[]) => {
+        if (!this.alive) { return; }
         this.totalTasks = items.length;
         this.completedTasks = items.filter((task: StudyTask) => task.status === '已完成').length;
         const pending = items.filter((task: StudyTask) => task.status !== '已完成');
@@ -44,13 +85,14 @@ export struct HomePage {
           this.nextTaskId = pending[0].id;
           this.nextTaskDescription = pending[0].description;
         } else {
-          this.nextTaskTitle = '今天还没有待完成任务';
+          this.nextTaskTitle = '暂无待完成任务';
           this.nextTaskSubject = '可以去学习计划中创建一个新目标';
           this.nextTaskId = '';
           this.nextTaskDescription = '';
         }
       })
       .catch((error: BusinessError) => {
+        if (!this.alive) { return; }
         this.nextTaskTitle = '任务暂时无法读取';
         this.nextTaskSubject = '请检查数据库初始化状态';
       });
@@ -96,7 +138,7 @@ export struct HomePage {
               .fontWeight(FontWeight.Bold)
               .fontColor('#92A1BE')
 
-            Text('早上好，学习者')
+            Text('学习者，你好')
               .fontSize(25)
               .fontWeight(FontWeight.Bold)
               .fontColor('#F5F7FC')
@@ -187,7 +229,7 @@ export struct HomePage {
 
         Row() {
           Column() {
-            Text('0')
+            Text(this.todayFocusText)
               .fontSize(25)
               .fontWeight(FontWeight.Bold)
               .fontColor('#FFFFFF')
@@ -231,8 +273,10 @@ export struct HomePage {
         .borderRadius(19)
         .margin({ top: 15 })
 
+        QuoteCard()
+
         Row() {
-          Text('今日任务')
+          Text('待完成任务')
             .fontSize(17)
             .fontWeight(FontWeight.Bold)
             .fontColor('#F3F5FB')

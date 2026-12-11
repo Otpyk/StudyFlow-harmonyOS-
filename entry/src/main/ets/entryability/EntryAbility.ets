@@ -4,6 +4,7 @@ import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DatabaseManager } from '../data/database/DatabaseManager';
 import { SettingsRepository } from '../data/repositories/SettingsRepository';
+import { focusTimer } from '../services/FocusTimerService';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'StudyFlow';
@@ -31,6 +32,10 @@ export default class EntryAbility extends UIAbility {
         // 数据库初始化失败时仍然加载界面，让页面显示可理解的错误提示，而不是白屏。
         this.loadMainPage(windowStage);
       });
+  }
+
+  onForeground(): void {
+    focusTimer.refresh();
   }
 
   private loadMainPage(windowStage: window.WindowStage): void {
